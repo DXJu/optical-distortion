@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>光学畸变 · 交互演示</title>
+<style>
+  :root{
+    --bg:#fbfaf7; --fg:#1a1f26; --body:#333a44; --mut:#6b7280;
+    --acc:#b45309; --teal:#0e7490; --line:#e4e0d8; --card:#ffffff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--fg);
+    font:16px/1.8 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:0 26px}
+
+  /* ---------- header ---------- */
+  header{padding:72px 0 44px;border-bottom:1px solid var(--line)}
+  .tag{display:inline-block;font-size:12px;color:var(--acc);
+       border:1px solid currentColor;border-radius:99px;padding:2px 11px;margin-bottom:20px}
+  h1{font-size:46px;line-height:1.15;letter-spacing:.01em;font-weight:700}
+  h1 small{display:block;font:400 13px/1 "Segoe UI",sans-serif;color:var(--mut);
+           letter-spacing:.22em;margin-top:12px}
+  .lead{font-size:19px;margin-top:20px;color:#2b3138;max-width:46em}
+
+  /* ---------- sections ---------- */
+  section{padding:52px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:23px;margin:0 0 20px;padding-left:14px;border-left:3px solid var(--acc);
+     line-height:1.4;font-weight:700}
+  h3{font-size:16px;margin:26px 0 10px;color:var(--fg);font-weight:700}
+  p{color:var(--body);margin:10px 0}
+  ul{margin:10px 0 0 22px;color:var(--body)}
+  li{margin:8px 0}
+  b{color:var(--fg)}
+
+  /* ---------- cards ---------- */
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:22px 0 6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .card .k{font-size:12px;color:var(--acc);letter-spacing:.1em;margin-bottom:6px}
+  .card p{font-size:14.5px;margin:0;line-height:1.7}
+
+  /* ---------- formula ---------- */
+  .formula{background:var(--card);border:1px solid var(--line);border-radius:12px;
+           padding:18px 22px;margin:18px 0;overflow-x:auto}
+  .formula .row{display:flex;justify-content:space-between;align-items:baseline;
+                gap:24px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .formula .row:last-child{border-bottom:0}
+  .formula .eq{font-family:"Cambria Math","Times New Roman",Georgia,serif;
+               font-size:19px;white-space:nowrap}
+  .formula .no{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+  i.v{font-family:"Cambria Math","Times New Roman",Georgia,serif;font-style:italic}
+  sub,sup{font-size:.72em}
+
+  /* ---------- figures ---------- */
+  .figrow{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:22px 0 8px}
+  .fig{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+  .fig svg{display:block;width:100%;height:auto}
+  .fig .cap{font-size:13.5px;color:var(--body);margin-top:10px}
+  .fig .cap b{color:var(--acc)}
+  .fig .cap .neg b{color:var(--teal)}
+  .figcap{font-size:13px;color:var(--mut);margin-top:6px}
+
+  /* ---------- demo ---------- */
+  .demo{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:26px;align-items:start;margin-top:8px}
+  .stage{background:#0f172a;border-radius:14px;padding:16px;position:relative;
+         box-shadow:inset 0 0 0 1px #1f2937}
+  .stage svg{display:block;width:100%;height:auto}
+  .legend{display:flex;gap:18px;justify-content:center;margin-top:10px;font-size:12.5px;color:#94a3b8}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:22px;height:0;border-top:2px solid}
+  .sw.ref{border-top:1.5px dashed rgba(255,255,255,.42)}
+  .sw.act{border-top:2px solid #f5b544}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .panel label{font-size:13px;color:var(--mut)}
+  .modes{display:flex;gap:8px;margin:0 0 18px}
+  .modes label{flex:1;text-align:center;font-size:13px;color:var(--body);cursor:pointer;
+               border:1px solid var(--line);border-radius:8px;padding:7px 0;user-select:none;
+               transition:.15s}
+  .modes input{display:none}
+  .modes input:checked + span{color:#fff}
+  .modes label:has(input:checked){background:var(--fg);border-color:var(--fg);color:#fff}
+
+  input[type=range]{width:100%;margin:14px 0 6px;accent-color:var(--acc)}
+  .read{display:flex;justify-content:space-between;align-items:baseline;
+        margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
+  .type{font-size:17px;font-weight:700}
+  .qval{font-size:22px;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+  .qval.neg{color:var(--teal)}
+  .hint{font-size:12.5px;color:var(--mut);line-height:1.6;margin-top:10px}
+  .curve{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+  .curve svg{display:block;width:100%;height:auto}
+
+  /* ---------- tables ---------- */
+  table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14.5px;background:var(--card)}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+  th{background:#f5f1e9;font-weight:700;color:var(--fg)}
+  td code,.mono{font-family:Consolas,"Courier New",monospace;font-size:13.5px}
+
+  /* ---------- callout ---------- */
+  /* ---------- 光阑位置演示 ---------- */
+  .stopdemo{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);
+            gap:24px;align-items:start;margin:22px 0 10px}
+  .stopstage{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+  .stopstage svg{display:block;width:100%;height:auto}
+  .stoppanel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .stopmini{background:#0f172a;border-radius:10px;padding:8px;margin-bottom:16px}
+  .stopmini svg{display:block;width:100%;height:auto}
+  .stopscale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);margin-top:-2px}
+  .stopscale span:nth-child(2){color:var(--fg)}
+
+  .note{border-left:3px solid var(--acc);background:#fdf6ec;border-radius:0 10px 10px 0;
+        padding:14px 18px;margin:18px 0;font-size:14.5px;color:var(--body)}
+  .note b{color:#8a3f06}
+  .warn{border-left-color:#b91c1c;background:#fdf0f0}
+  .warn b{color:#991b1b}
+
+  footer{padding:34px 0 72px;color:var(--mut);font-size:13px;line-height:1.9}
+
+  @media(max-width:820px){
+    .demo,.stopdemo{grid-template-columns:1fr}
+    .figrow,.cards{grid-template-columns:1fr}
+    h1{font-size:32px}
+    header{padding:44px 0 32px}
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <span class="tag">光学设计 · 单色像差</span>
+  <h1>光学畸变<small>OPTICAL DISTORTION</small></h1>
+  <p class="lead">畸变是<b>垂轴像差</b>：它只改变轴外点在理想像面上的成像位置，使像失去相似性、产生变形，<b>但不影响像的清晰度</b>。所以它不能被"对焦"或"收小光圈"改善，只能改变光路结构来校正。</p>
+</header>
+
+<!-- ============ 1 ============ -->
+<section class="wrap">
+  <h2>① 本质：放大率随视场变化</h2>
+  <p>理想光学系统要求在共轭物像面上放大率为常数。实际系统只有在视场较小时才具有这一性质；视场变大后，不同视场的主光线通过系统后与高斯像面的交点高度 <span class="mono">y′<sub>z</sub></span> 不再等于理想像高 <span class="mono">y′</span>，二者之差即畸变。像面上越靠边缘的点被拉得越多（或越少），于是网格变形。</p>
+
+  <div class="cards">
+    <div class="card"><div class="k">性质</div><p><b>垂轴像差</b>，与球差、彗差这类轴向像差不同，它不产生弥散斑。</p></div>
+    <div class="card"><div class="k">成因</div><p>仅由<b>主光线</b>的光路决定，与成像光束的孔径大小无关。</p></div>
+    <div class="card"><div class="k">量级</div><p>线畸变 <span class="mono">δy′ ∝ y³</span>，相对畸变 <span class="mono">q ∝ y²</span>，故大视场系统最突出。</p></div>
+  </div>
+
+  <h3>定义式</h3>
+  <div class="formula">
+    <div class="row">
+      <span class="eq"><i class="v">δy′</i><sub>z</sub> = <i class="v">y′</i><sub>z</sub> − <i class="v">y′</i></span>
+      <span class="no">(2-46) 线畸变</span>
+    </div>
+    <div class="row">
+      <span class="eq"><i class="v">q</i> = <i class="v">δy′</i><sub>z</sub> / <i class="v">y′</i> × 100% = (<span style="text-decoration:overline">β</span> − β) / β × 100%</span>
+      <span class="no">(2-47) 相对畸变</span>
+    </div>
+    <div class="row">
+      <span class="eq"><i class="v">δy′</i><sub>z</sub> = <i class="v">A</i><sub>1</sub><i class="v">y</i><sup>3</sup> + <i class="v">A</i><sub>2</sub><i class="v">y</i><sup>5</sup> + ⋯</span>
+      <span class="no">(2-48) 级数展开</span>
+    </div>
+    <div class="row">
+      <span class="eq"><i class="v">δy′</i><sub>z</sub> = − (1 / 2<i class="v">n′u′</i><sub>1</sub>) Σ<i class="v">S</i><sub>V</sub>　　　<i class="v">S</i><sub>V</sub> = (<i class="v">S</i><sub>Ⅲ</sub> + <i class="v">S</i><sub>Ⅳ</sub>) · <i class="v">i</i><sub>z</sub> / <i class="v">i</i></span>
+      <span class="no">(2-49) 初级畸变系数</span>
+    </div>
+  </div>
+
+  <p><b>为什么只有奇次项？</b>畸变仅与物高 <span class="mono">y</span>（或视场角 <span class="mono">ω</span>）有关，且随 <span class="mono">y</span> 的符号改变而变号——上方的点向上偏、下方的点向下偏。因此展开式中只可能含 <span class="mono">y</span> 的奇次项，<b>没有一次项</b>（一次项对应理想成像）。第一项 <span class="mono">A<sub>1</sub>y³</span> 为初级（三级）畸变，第二项为二级（五级）畸变。</p>
+
+  <div class="note">
+    <b>要点：</b><span class="mono">S<sub>V</sub></span> 由 <span class="mono">S<sub>Ⅲ</sub></span>（像散）和 <span class="mono">S<sub>Ⅳ</sub></span>（场曲）乘以主光线参数 <span class="mono">i<sub>z</sub>/i</span> 构成——这说明畸变并不是独立的像差，它和像散、场曲共用同一批结构参数。把像散和场曲压下去，也常常带着改变畸变。
+  </div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="wrap">
+  <h2>② 正畸变与负畸变：枕形与桶形</h2>
+  <p>放大率随离轴距离<b>增大</b>，像的外圈被拉得更开，四角外飘，像"枕头"——<b>正畸变（枕形）</b>；放大率随离轴距离<b>减小</b>，外圈收缩，像"木桶"——<b>负畸变（桶形）</b>。</p>
+
+  <div class="figrow">
+    <div class="fig">
+      <svg id="figA" viewBox="0 0 200 200" aria-label="无畸变网格"></svg>
+      <div class="cap"><b>（a）</b> 理想像：等间距网格</div>
+    </div>
+    <div class="fig">
+      <svg id="figB" viewBox="0 0 200 200" aria-label="枕形畸变网格"></svg>
+      <div class="cap"><b>（b）</b> 正畸变 / 枕形</div>
+    </div>
+    <div class="fig">
+      <svg id="figC" viewBox="0 0 200 200" aria-label="桶形畸变网格"></svg>
+      <div class="cap neg"><b>（c）</b> 负畸变 / 桶形</div>
+    </div>
+  </div>
+  <p class="figcap">对应教材图 2-16（a）（b）（c）。判据：<b>q &gt; 0 → 枕形</b>，<b>q &lt; 0 → 桶形</b>。</p>
+
+  <table>
+    <tr><th style="width:14%">畸变</th><th style="width:20%">符号</th><th style="width:34%">像的变化</th><th>典型场合</th></tr>
+    <tr>
+      <td><b>枕形</b></td><td>正（q &gt; 0）</td>
+      <td>放大率随视场<b>增大</b>；同心圆间距自内向外<b>增大</b>；方形网格四角外飘</td>
+      <td>目镜、部分望远系统、变焦镜头的长焦端</td>
+    </tr>
+    <tr>
+      <td><b>桶形</b></td><td>负（q &lt; 0）</td>
+      <td>放大率随视场<b>减小</b>；同心圆间距自内向外<b>减小</b>；方形网格四边外凸、四角内收</td>
+      <td>广角镜头、鱼眼镜头</td>
+    </tr>
+  </table>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="wrap">
+  <h2>③ 动手调一下</h2>
+  <p>下面的模型取三级近似的径向形式：理想像高 <span class="mono">r′ = ρ · r′<sub>max</sub></span>，实际像高 <span class="mono">r′<sub>实际</sub> = r′(1 + Qρ²)</span>。于是相对畸变 <span class="mono">q(ρ) = Qρ²</span>，其中 <span class="mono">ρ = r′/r′<sub>max</sub></span> 是归一化视场。<b>滑块给定的 Q 就是全视场（ρ = 1，画面四角）处的相对畸变。</b></p>
+
+  <div class="demo">
+    <div>
+      <div class="stage">
+        <svg id="stage" viewBox="0 0 400 400" role="img" aria-label="畸变交互演示">
+          <g id="ref" fill="none" stroke="rgba(255,255,255,.30)" stroke-width="1" stroke-dasharray="3 4"></g>
+          <g id="warp" fill="none" stroke="#f5b544" stroke-width="1.6" stroke-linecap="round"></g>
+          <g id="marker"></g>
+        </svg>
+      </div>
+      <div class="legend">
+        <span><i class="sw ref"></i>理想像</span>
+        <span><i class="sw act"></i>实际像</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <label>显示对象</label>
+      <div class="modes">
+        <label><input type="radio" name="mode" value="grid" checked><span>网格</span></label>
+        <label><input type="radio" name="mode" value="rings"><span>同心圆</span></label>
+        <label><input type="radio" name="mode" value="dots"><span>点阵</span></label>
+      </div>
+
+      <label for="q">全视场相对畸变 <span class="mono">q<sub>max</sub></span></label>
+      <input id="q" type="range" min="-25" max="25" step="0.5" value="0">
+      <div class="hint">左右拖动，观察四角的伸缩。归零时两组重合。</div>
+
+      <div class="read">
+        <span class="type" id="type">无畸变</span>
+        <span class="qval" id="qval">0.0%</span>
+      </div>
+      <div class="hint" id="note"></div>
+
+      <div class="curve">
+        <svg id="curve" viewBox="0 0 300 168" role="img" aria-label="相对畸变随视场变化曲线"></svg>
+        <div class="hint" style="margin-top:4px">q–视场曲线：<span class="mono">q ∝ ρ²</span>，视场越大畸变增长越快。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>注意这个演示"没有"的东西。</b>画面里每一个点仍然是<b>点</b>，只是位置挪了——这正是畸变"不影响清晰度"的含义。在所有像差里，畸变是唯一一种可以在后期用软件反向映射纠正的；但代价是裁切画面、边缘分辨率下降。
+  </div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="wrap">
+  <h2>④ 产生的原因</h2>
+  <p>畸变的产生有两个条件，缺一不可：</p>
+  <ul>
+    <li><b>孔径光阑与球心不重合</b>。光阑决定主光线的走向，光阑一动，主光线过系统后的出射高度就变，像高随之改变。</li>
+    <li><b>球差固有存在</b>。主光线本身也是实际光线，受球差影响而偏离理想方向。</li>
+  </ul>
+
+  <h3>光阑位置 → 畸变符号</h3>
+  <p>对单个薄透镜：<b>光阑前移 → 负畸变（桶形）</b>；<b>光阑后移 → 正畸变（枕形）</b>。两种情况符号相反。当孔径光阑与透镜（薄透镜组）<b>重合</b>时，主光线通过主点沿理想方向射出，不产生畸变——实际透镜不可能是无限薄的，仍会残留极小的畸变。</p>
+
+  <div class="stopdemo">
+    <div>
+      <div class="stopstage">
+        <svg id="stopray" viewBox="0 0 560 300" role="img" aria-label="光阑位置与主光线示意图"></svg>
+      </div>
+      <div class="hint" style="padding:0 2px">
+        虚线：光阑与透镜重合时的主光线，落在理想像点 <b>B₀′</b>；实线：当前光阑位置的主光线，落在 <b>B′<sub>z</sub></b>。两者像高之差就是 <b>δy′</b>。
+      </div>
+    </div>
+
+    <div class="stoppanel">
+      <div class="stopmini">
+        <svg id="stopgrid" viewBox="0 0 220 220" fill="none" stroke="#f5b544" stroke-width="1.4"></svg>
+      </div>
+      <label for="stopx">孔径光阑的位置</label>
+      <input id="stopx" type="range" min="-1" max="1" step="0.01" value="0">
+      <div class="stopscale"><span>← 光阑前移</span><span>与透镜重合</span><span>光阑后移 →</span></div>
+      <div class="read">
+        <span class="type" id="stoptype">无畸变</span>
+        <span class="qval" id="stopq">0.0%</span>
+      </div>
+      <div class="hint" id="stopnote"></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>为什么光阑位置能决定一切：</b>畸变是"主光线的像差"。光阑在透镜前、与透镜重合、在透镜后，选出的是三条不同的主光线，它们与高斯像面的交点高度 <span class="mono">y′<sub>z</sub></span> 各不相同，于是 <span class="mono">β</span> 也各不相同。
+    <br><br>
+    <b>一点严谨性说明：</b>严格讲，<b>理想的</b>薄透镜无论光阑放在哪儿都不产生畸变——畸变必须同时满足"光阑与球心不重合"和"球差固有存在"两个条件。上面示意图只用来说明<b>符号规律</b>（前→桶形、后→枕形、重合→无），像点的位移量是按线性模型给出的；定量结果要对实际镜头的真实光线追迹。
+  </div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="wrap">
+  <h2>⑤ 校正方法</h2>
+  <ul>
+    <li><b>孔径光阑设在球心处</b>——此时主光线沿半径方向入射，<span class="mono">i<sub>z</sub> = 0</span>，代入 <span class="mono">S<sub>V</sub> = (S<sub>Ⅲ</sub>+S<sub>Ⅳ</sub>)·i<sub>z</sub>/i</span> 得 <span class="mono">S<sub>V</sub> = 0</span>，不产生畸变。</li>
+    <li><b>孔径光阑与薄系统重合</b>——主光线过主点，沿理想方向出射。</li>
+    <li><b>全对称系统</b>——结构对称、物像对称，前后两半的畸变大小相等、符号相反，互相抵消。<span style="color:#991b1b">注意前提：必须按 <b>β = −1</b> 成像</span>；放大率不是 −1 时对称性被破坏，畸变消不干净。很多照相物镜、放映镜头采用这种形式，同时也消彗差和倍率色差。</li>
+    <li><b>非球面 / 透镜分裂</b>——用面形自由度重新分配各面的 <span class="mono">S<sub>Ⅲ</sub></span>、<span class="mono">S<sub>Ⅳ</sub></span>，在保证其它像差的前提下把 <span class="mono">S<sub>V</sub></span> 压低。</li>
+    <li><b>数字校正</b>——读取畸变标定参数，后期做反向映射重采样。代价是画面裁切与边缘分辨率损失，且只适用于"已经拍下来"的像，不能改善光学系统本身。</li>
+  </ul>
+</section>
+
+<!-- ============ 6 ============ -->
+<section class="wrap">
+  <h2>⑥ 允许多大？看用途</h2>
+  <ul>
+    <li><b>目视系统：</b>人眼对缓慢的形状变化不敏感，相对畸变 <b>q ≈ 4%</b> 以内通常看不出明显变形，可以不加校正。有些系统（如十字丝成像）即使畸变更大也不会让直线弯曲，同样允许。</li>
+    <li><b>计量类系统：</b>投影物镜、万能工具显微镜、航测镜头等要靠像的大小或轮廓<b>测量</b>实物，畸变直接变成测量误差，必须严格校正——计量物镜要求小于<b>万分之几</b>（因视场较小，矛盾尚不突出）；航测镜头视场可达 <b>120°</b>，畸变却要求小到<b>十万分之几</b>，只能靠极度复杂的镜头结构来实现。</li>
+    <li><b>扫描 / 激光打标：</b>理想像高的映射不是 <span class="mono">y′ = f′tanω</span>，而是 <span class="mono">y′ = f′θ</span>（f-θ 镜头）。<b>畸变的基准随之改变</b>：偏离 <span class="mono">f′θ</span> 才算畸变，偏离 <span class="mono">f′tanω</span> 反而是设计要求。</li>
+  </ul>
+
+  <div class="note warn">
+    <b>常见错误：把"枕形 / 桶形"和"正 / 负"记反。</b>正畸变（q &gt; 0）是放大率随视场增大，四角外飘 = <b>枕形</b>；负畸变是放大率随视场减小，四角内收 = <b>桶形</b>。
+  </div>
+</section>
+
+<footer class="wrap">
+  正文口径依据课程教材 §2.4「畸变」（式 2-46 ~ 2-49、图 2-16）与课堂课件「畸变产生的原因 / 校正方法」。<br>
+  交互演示采用三级近似的径向模型 <span class="mono">r′<sub>实际</sub> = r′(1 + Qρ²)</span>，用于说明 <span class="mono">q ∝ ρ²</span> 与正负号，不替代实际光线追迹；工程设计中请以 Zemax 等软件的畸变曲线（q–视场）为准。
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 几何模型 ---------- */
+  var C = 200, A = 156;                 // 中心、半幅（留出 +25% 枕形的溢出余量）
+  var RMAX = Math.hypot(A, A);          // 角点视场半径
+
+  function warp(x, y, Q){
+    var dx = x - C, dy = y - C;
+    var r = Math.sqrt(dx*dx + dy*dy);
+    var rho = r / RMAX;
+    var s = 1 + Q * rho * rho;
+    return [C + dx*s, C + dy*s];
+  }
+
+  function gridPaths(Q, n, samples){
+    n = n || 10; samples = samples || 140;
+    var out = [], i, j, t, v, p, d;
+    for(i = 0; i <= n; i++){
+      t = -A + 2*A*i/n;
+      d = "";
+      for(j = 0; j <= samples; j++){
+        v = -A + 2*A*j/samples;
+        p = warp(t, v, Q);
+        d += (j ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1);
+      }
+      out.push(d);
+      d = "";
+      for(j = 0; j <= samples; j++){
+        v = -A + 2*A*j/samples;
+        p = warp(v, t, Q);
+        d += (j ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1);
+      }
+      out.push(d);
+    }
+    return out;
+  }
+
+  function ringPaths(Q, rings, samples){
+    rings = rings || 7; samples = samples || 200;
+    var out = [], k, j, r, th, x, y, p, d;
+    for(k = 1; k <= rings; k++){
+      r = A * k / rings;
+      d = "";
+      for(j = 0; j <= samples; j++){
+        th = 2*Math.PI*j/samples;
+        x = C + r*Math.cos(th);
+        y = C + r*Math.sin(th);
+        p = warp(x, y, Q);
+        d += (j ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1);
+      }
+      out.push(d + "Z");
+    }
+    return out;
+  }
+
+  function dotPoints(Q, n){
+    n = n || 13;
+    var out = [], i, j, x, y, p;
+    for(i = 0; i <= n; i++){
+      for(j = 0; j <= n; j++){
+        x = -A + 2*A*i/n;
+        y = -A + 2*A*j/n;
+        p = warp(x, y, Q);
+        out.push(p);
+      }
+    }
+    return out;
+  }
+
+  /* ---------- 小图（教材图 2-16 复现） ---------- */
+  function drawFig(id, Q, dark){
+    var svg = document.getElementById(id);
+    if(!svg) return;
+    var c = 100, a = 82, n = 8, NS = "http://www.w3.org/2000/svg";
+    var R = Math.hypot(a, a);
+    function w(x, y){
+      var dx = x - c, dy = y - c;
+      var rho = Math.sqrt(dx*dx + dy*dy) / R;
+      var s = 1 + Q * rho * rho;
+      return [c + dx*s, c + dy*s];
+    }
+    var html = "";
+    for(var i = 0; i <= n; i++){
+      var t = -a + 2*a*i/n, d = "", j, v, p;
+      for(j = 0; j <= 40; j++){
+        v = -a + 2*a*j/40;
+        p = w(t, v);
+        d += (j ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1);
+      }
+      html += '<path d="' + d + '"/>';
+      d = "";
+      for(j = 0; j <= 40; j++){
+        v = -a + 2*a*j/40;
+        p = w(v, t);
+        d += (j ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1);
+      }
+      html += '<path d="' + d + '"/>';
+    }
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", dark ? "#2b3138" : "#2b3138");
+    svg.setAttribute("stroke-width", "1.2");
+    svg.innerHTML = html;
+  }
+
+  /* ---------- 主演示 ---------- */
+  var refG   = document.getElementById("ref");
+  var warpG  = document.getElementById("warp");
+  var markG  = document.getElementById("marker");
+  var slider = document.getElementById("q");
+  var typeEl = document.getElementById("type");
+  var qvalEl = document.getElementById("qval");
+  var noteEl = document.getElementById("note");
+  var curve  = document.getElementById("curve");
+
+  function pathStr(list){
+    var s = "", i;
+    for(i = 0; i < list.length; i++) s += '<path d="' + list[i] + '"/>';
+    return s;
+  }
+
+  function currentMode(){
+    var r = document.querySelector('input[name=mode]:checked');
+    return r ? r.value : "grid";
+  }
+
+  function render(){
+    var Q = parseFloat(slider.value) / 100;
+    var mode = currentMode();
+    var refHTML = "", actHTML = "";
+
+    if(mode === "grid"){
+      refHTML = pathStr(gridPaths(0));
+      actHTML = pathStr(gridPaths(Q));
+    } else if(mode === "rings"){
+      refHTML = pathStr(ringPaths(0));
+      actHTML = pathStr(ringPaths(Q));
+    } else {
+      var pts0 = dotPoints(0), pts1 = dotPoints(Q), i;
+      for(i = 0; i < pts0.length; i++){
+        refHTML += '<circle cx="' + pts0[i][0].toFixed(1) + '" cy="' + pts0[i][1].toFixed(1) + '" r="1.9" fill="rgba(255,255,255,.42)" stroke="none"/>';
+        actHTML += '<circle cx="' + pts1[i][0].toFixed(1) + '" cy="' + pts1[i][1].toFixed(1) + '" r="2.2" fill="#f5b544" stroke="none"/>';
+      }
+    }
+
+    refG.innerHTML = refHTML;
+    warpG.innerHTML = actHTML;
+
+    /* 标记点：ρ = 0.7，45° 方向，画出径向位移 */
+    var rr = 0.7 * RMAX, ang = Math.PI/4;
+    var x0 = C + rr*Math.cos(ang), y0 = C + rr*Math.sin(ang);
+    var Q7 = Q * 0.49;                       // q(0.7) = Q · 0.7²
+    var x1 = C + rr*(1 + Q7)*Math.cos(ang);
+    var y1 = C + rr*(1 + Q7)*Math.sin(ang);
+    var mk = "";
+    mk += '<circle cx="' + x0.toFixed(1) + '" cy="' + y0.toFixed(1) + '" r="3.2" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.2"/>';
+    if(Math.abs(Q) > 0.002){
+      mk += '<line x1="' + x0.toFixed(1) + '" y1="' + y0.toFixed(1) + '" x2="' + x1.toFixed(1) + '" y2="' + y1.toFixed(1) + '" stroke="#ef4444" stroke-width="1.4"/>';
+      mk += '<circle cx="' + x1.toFixed(1) + '" cy="' + y1.toFixed(1) + '" r="3.4" fill="#ef4444"/>';
+    }
+    markG.innerHTML = mk;
+
+    /* 数值 */
+    var pct = (Q * 100);
+    qvalEl.textContent = (pct >= 0 ? "+" : "") + pct.toFixed(1) + "%";
+    qvalEl.className = "qval" + (pct < -0.05 ? " neg" : "");
+
+    if(Math.abs(pct) < 0.4){
+      typeEl.textContent = "无畸变";
+      typeEl.style.color = "#6b7280";
+    } else if(pct > 0){
+      typeEl.textContent = "正畸变 · 枕形";
+      typeEl.style.color = "#b45309";
+    } else {
+      typeEl.textContent = "负畸变 · 桶形";
+      typeEl.style.color = "#0e7490";
+    }
+
+    var dEdge = (Q * 100).toFixed(1);
+    noteEl.innerHTML =
+      "δy′<sub>z</sub> = q · y′，全视场处像点沿径向位移约 <b>" +
+      (Q >= 0 ? "+" : "") + dEdge + "%</b> 的最大像高。";
+
+    drawCurve(Q);
+  }
+
+  /* ---------- q–ρ 曲线 ---------- */
+  function drawCurve(Q){
+    var W = 300, H = 168, L = 40, R = 14, T = 14, B = 30;
+    var qTop = 0.28;                          // 纵轴 ±28%
+    var x = function(rho){ return L + rho * (W - L - R); };
+    var y = function(q){ return T + (1 - (q + qTop) / (2*qTop)) * (H - T - B); };
+
+    var s = "";
+    /* 网格 */
+    s += '<line x1="' + L + '" y1="' + y(0) + '" x2="' + (W-R) + '" y2="' + y(0) + '" stroke="#d6d1c7" stroke-width="1"/>';
+    var g, val;
+    for(g = -1; g <= 1; g++){
+      val = g * 0.2;
+      s += '<line x1="' + L + '" y1="' + y(val) + '" x2="' + (W-R) + '" y2="' + y(val) + '" stroke="#efece5" stroke-width="1"/>';
+      s += '<text x="' + (L-6) + '" y="' + (y(val)+3.5) + '" font-size="9" fill="#8b8778" text-anchor="end">' + (val*100).toFixed(0) + '%</text>';
+    }
+    s += '<line x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + (H-B) + '" stroke="#d6d1c7" stroke-width="1"/>';
+    var rr;
+    for(rr = 0; rr <= 1.001; rr += 0.5){
+      s += '<text x="' + x(rr) + '" y="' + (H-B+14) + '" font-size="9" fill="#8b8778" text-anchor="middle">' + rr.toFixed(1) + '</text>';
+    }
+    s += '<text x="' + ((L + W - R)/2) + '" y="' + (H-2) + '" font-size="9.5" fill="#8b8778" text-anchor="middle">归一化视场 ρ</text>';
+    s += '<text x="' + L + '" y="' + (T-4) + '" font-size="9.5" fill="#8b8778" text-anchor="start">q</text>';
+
+    /* 曲线 */
+    var d = "", i, rho, q;
+    for(i = 0; i <= 60; i++){
+      rho = i/60;
+      q = Q * rho * rho;
+      if(q > qTop) q = qTop;
+      if(q < -qTop) q = -qTop;
+      d += (i ? "L" : "M") + x(rho).toFixed(1) + " " + y(q).toFixed(1);
+    }
+    s += '<path d="' + d + '" fill="none" stroke="' + (Q < 0 ? "#0e7490" : "#b45309") + '" stroke-width="2.4" stroke-linejoin="round"/>';
+
+    /* 端点 */
+    if(Math.abs(Q) > 0.001){
+      var qe = Math.max(-qTop, Math.min(qTop, Q));
+      s += '<circle cx="' + x(1) + '" cy="' + y(qe) + '" r="3.6" fill="' + (Q < 0 ? "#0e7490" : "#b45309") + '"/>';
+    }
+
+    curve.innerHTML = s;
+  }
+
+  /* ---------- 光阑位置演示 ---------- */
+  var stopSlider = document.getElementById("stopx");
+  var stopRay    = document.getElementById("stopray");
+  var stopGridEl = document.getElementById("stopgrid");
+  var stopTypeEl = document.getElementById("stoptype");
+  var stopQEl    = document.getElementById("stopq");
+  var stopNoteEl = document.getElementById("stopnote");
+
+  function stopGeom(x){
+    var xs = 300 + 55 * x;          // 光阑（孔径中心）的横坐标
+    var yz = 70 - 20 * x;           // 主光线落点：x>0 时像点离轴更远
+    var hL;
+    if(xs <= 300){
+      // 光阑在透镜前：物方直线 B → 光阑中心(xs,150) → 延长到透镜
+      hL = 230 + ((150 - 230) / (xs - 40)) * (300 - 40);
+    } else {
+      // 光阑在透镜后：像方直线 透镜(300,hL) → 光阑中心(xs,150) → 像点(480,yz)
+      var t = (xs - 300) / 180;
+      hL = (150 - t * yz) / (1 - t);
+    }
+    return { xs: xs, yz: yz, hL: hL };
+  }
+
+  function miniGrid(Q){
+    var c = 110, a = 82, n = 8, NS = 72, R = Math.sqrt(a*a + a*a);
+    var html = "", i, j, t, v, d, p;
+    function w(x, y){
+      var dx = x - c, dy = y - c;
+      var rho = Math.sqrt(dx*dx + dy*dy) / R;
+      var s = 1 + Q * rho * rho;
+      return [c + dx*s, c + dy*s];
+    }
+    for(i = 0; i <= n; i++){
+      t = -a + 2*a*i/n;
+      d = "";
+      for(j = 0; j <= NS; j++){ v = -a + 2*a*j/NS; p = w(t, v); d += (j?"L":"M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }
+      html += '<path d="' + d + '"/>';
+      d = "";
+      for(j = 0; j <= NS; j++){ v = -a + 2*a*j/NS; p = w(v, t); d += (j?"L":"M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }
+      html += '<path d="' + d + '"/>';
+    }
+    return html;
+  }
+
+  function renderStop(){
+    var x = parseFloat(stopSlider.value);
+    var g = stopGeom(x);
+    var Q = 0.25 * x;
+    var xsf = g.xs.toFixed(1), yzf = g.yz.toFixed(1), hLf = g.hL.toFixed(1);
+    var s = "";
+
+    /* 光轴 / 像面 / 透镜 */
+    s += '<line x1="16" y1="150" x2="546" y2="150" stroke="#d6d1c7" stroke-width="1"/>';
+    s += '<line x1="480" y1="26" x2="480" y2="282" stroke="#b9b3a6" stroke-width="1.2" stroke-dasharray="5 4"/>';
+    s += '<path d="M300,52 C322,100 322,200 300,248 C278,200 278,100 300,52 Z" fill="rgba(14,116,144,.10)" stroke="#0e7490" stroke-width="1.6"/>';
+
+    /* 理想主光线（光阑重合时）与实际主光线 */
+    s += '<path d="M40,230 L300,150 L480,70" fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="5 4"/>';
+    s += '<path d="M40,230 L300,' + hLf + ' L480,' + yzf + '" fill="none" stroke="#b45309" stroke-width="2.2" stroke-linejoin="round"/>';
+
+    /* 光阑：两块挡板，开口正对光轴（主光线由此通过） */
+    s += '<line x1="' + xsf + '" y1="96" x2="' + xsf + '" y2="138" stroke="#1a1f26" stroke-width="3" stroke-linecap="round"/>';
+    s += '<line x1="' + xsf + '" y1="162" x2="' + xsf + '" y2="204" stroke="#1a1f26" stroke-width="3" stroke-linecap="round"/>';
+    s += '<circle cx="' + xsf + '" cy="150" r="2.6" fill="#1a1f26"/>';
+
+    /* 物点 / 理想像点 */
+    s += '<circle cx="40" cy="230" r="4" fill="#1a1f26"/>';
+    s += '<circle cx="480" cy="70" r="3.6" fill="none" stroke="#6b7280" stroke-width="1.6"/>';
+
+    if(Math.abs(g.yz - 70) > 1.2){
+      s += '<circle cx="480" cy="' + yzf + '" r="4" fill="#b45309"/>';
+      s += '<line x1="524" y1="70" x2="524" y2="' + yzf + '" stroke="#b45309" stroke-width="2"/>';
+      s += '<line x1="517" y1="70" x2="531" y2="70" stroke="#b45309" stroke-width="1.4"/>';
+      s += '<line x1="517" y1="' + yzf + '" x2="531" y2="' + yzf + '" stroke="#b45309" stroke-width="1.4"/>';
+      s += '<text x="536" y="' + ((70 + g.yz) / 2 + 4).toFixed(1) + '" font-size="10.5" fill="#b45309">δy′</text>';
+      s += '<text x="486" y="' + (g.yz + (g.yz < 70 ? -6 : 14)).toFixed(1) + '" font-size="10.5" fill="#b45309">B′<tspan font-size="8">z</tspan></text>';
+    }
+
+    /* 标注 */
+    s += '<text x="300" y="44" font-size="11" fill="#0e7490" text-anchor="middle">透镜</text>';
+    s += '<text x="480" y="20" font-size="11" fill="#8b8778" text-anchor="middle">像面</text>';
+    s += '<text x="40" y="252" font-size="11" fill="#1a1f26" text-anchor="middle">B</text>';
+    s += '<text x="' + xsf + '" y="88" font-size="11" fill="#b45309" text-anchor="middle">光阑</text>';
+    s += '<text x="486" y="66" font-size="10.5" fill="#6b7280">B₀′</text>';
+
+    stopRay.innerHTML = s;
+    stopGridEl.innerHTML = miniGrid(Q);
+
+    var pct = Q * 100;
+    stopQEl.textContent = (pct >= 0 ? "+" : "") + pct.toFixed(1) + "%";
+    stopQEl.className = "qval" + (pct < -0.05 ? " neg" : "");
+
+    if(Math.abs(x) < 0.02){
+      stopTypeEl.textContent = "无畸变";
+      stopTypeEl.style.color = "#6b7280";
+      stopNoteEl.innerHTML = "光阑与透镜<b>重合</b>，主光线通过光心沿理想方向出射，落在 B₀′，δy′ = 0。";
+    } else if(x > 0){
+      stopTypeEl.textContent = "正畸变 · 枕形";
+      stopTypeEl.style.color = "#b45309";
+      stopNoteEl.innerHTML = "光阑在透镜<b>之后</b> → 正畸变（枕形）：像点被推得更远，网格四角外飘。";
+    } else {
+      stopTypeEl.textContent = "负畸变 · 桶形";
+      stopTypeEl.style.color = "#0e7490";
+      stopNoteEl.innerHTML = "光阑在透镜<b>之前</b> → 负畸变（桶形）：像点被拉回来，网格四角内收。";
+    }
+  }
+
+  /* ---------- 事件 ---------- */
+  slider.addEventListener("input", render);
+  stopSlider.addEventListener("input", renderStop);
+  Array.prototype.forEach.call(
+    document.querySelectorAll('input[name=mode]'),
+    function(el){ el.addEventListener("change", render); }
+  );
+
+  /* ---------- 初始化 ---------- */
+  drawFig("figA", 0);
+  drawFig("figB", 0.12);
+  drawFig("figC", -0.12);
+  render();
+  renderStop();
+})();
+</script>
+
+</body>
+</html>
